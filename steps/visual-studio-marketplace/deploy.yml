@@ -4,13 +4,40 @@ parameters:
     default: []
 
 steps:
+  # TEMPORAL: muestra el ID de perfil de la identidad para añadirla al publisher. Quitar después.
+  - task: PowerShell@2
+    displayName: '🔎 Show Marketplace identity profile ID'
+    continueOnError: true
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+    inputs:
+      targetType: inline
+      pwsh: false
+      script: |
+        $ErrorActionPreference = 'Stop'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+        $oidcUrl = "$($env:SYSTEM_OIDCREQUESTURI)?api-version=7.1&serviceConnectionId=b44c7961-293a-4817-9ea4-c27d171da435"
+        $oidc = Invoke-RestMethod -Method Post -Uri $oidcUrl -ContentType 'application/json' -Headers @{ Authorization = "Bearer $env:SYSTEM_ACCESSTOKEN" }
+
+        $login = Invoke-RestMethod -Method Post -Uri 'https://login.microsoftonline.com/d9bd6beb-5b9e-4a4a-9b5e-d1a07afd2c27/oauth2/v2.0/token' -Body @{
+          client_id             = '85795214-3292-4ac7-9087-d4c510748a1d'
+          grant_type            = 'client_credentials'
+          scope                 = '499b84ac-1321-427f-aa17-267ca6975798/.default'
+          client_assertion_type = 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer'
+          client_assertion      = $oidc.oidcToken
+        }
+
+        $me = Invoke-RestMethod -Uri 'https://app.vssps.visualstudio.com/_apis/profile/profiles/me?api-version=7.1' -Headers @{ Authorization = "Bearer $($login.access_token)" }
+        Write-Host "Profile ID: $($me.id)"
+
   - ${{ each project in parameters.projects }}:
     - ${{ if eq(project.type, 'VSIX') }}:
       - task: PublishVisualStudioExtension@5
         displayName: '🚀 Deploy VSIX - ${{ project.name }}'
         inputs:
-          connectTo: 'VsTeam'
-          connectedServiceName: 'visual-studio-marketplace'
+          connectTo: 'AzureRM'
+          connectedServiceNameAzureRM: 'marketplace-entra'
           vsixFile: '$(Pipeline.Workspace)/${{ project.outputPath }}/${{ project.vsixFile }}'
           manifestFile: '$(Pipeline.Workspace)/${{ project.outputPath }}/publishManifest.json'
           publisherId: '${{ project.publisherId }}'

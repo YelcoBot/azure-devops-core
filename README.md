@@ -153,7 +153,7 @@ For the `visual-studio-marketplace` service:
 
 - [GitTools](https://marketplace.visualstudio.com/items?itemName=gittools.gittools) extension (`gitversion-setup@4`, `gitversion-execute@4`).
 - [Azure DevOps Extension Tasks](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.vsts-developer-tools-build-tasks) extension (`PublishVisualStudioExtension@5`).
-- A service connection named `visual-studio-marketplace`.
+- An Azure Resource Manager service connection named `marketplace-entra` (workload identity federation, no PAT), whose identity is a Contributor member of the Marketplace publisher.
 - A `GitVersion.yml` file at the root of the consumer repository.
 - A `source.extension.vsixmanifest` next to the VSIX project file; its version is overwritten with `MajorMinorPatch`.
 - Before building, every `InstallationTarget` the Marketplace does not accept (for example `Microsoft.VisualStudio.Ssms`) is removed from the manifest; the accepted ids are listed in [steps/visual-studio-marketplace/clean.yml](steps/visual-studio-marketplace/clean.yml).
